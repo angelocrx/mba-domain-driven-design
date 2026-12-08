@@ -109,6 +109,7 @@ import { PartnerCreatedIntegrationEvent } from '../@core/events/domain/events/in
         spotReservationRepo,
         uow,
         paymentGateway,
+        applicationService,
       ) =>
         new OrderService(
           orderRepo,
@@ -117,6 +118,7 @@ import { PartnerCreatedIntegrationEvent } from '../@core/events/domain/events/in
           spotReservationRepo,
           uow,
           paymentGateway,
+          applicationService,
         ),
       inject: [
         'IOrderRepository',
@@ -125,6 +127,7 @@ import { PartnerCreatedIntegrationEvent } from '../@core/events/domain/events/in
         'ISpotReservationRepository',
         'IUnitOfWork',
         PaymentGateway,
+        ApplicationService,
       ],
     },
     {
@@ -157,9 +160,8 @@ export class EventsModule implements OnModuleInit {
     console.log('EventsModule initialized');
     MyHandlerHandler.listensTo().forEach((eventName: string) => {
       this.domainEventManager.register(eventName, async (event) => {
-        const handler: MyHandlerHandler = await this.moduleRef.resolve(
-          MyHandlerHandler,
-        );
+        const handler: MyHandlerHandler =
+          await this.moduleRef.resolve(MyHandlerHandler);
         await handler.handle(event);
       });
     });

@@ -1,5 +1,6 @@
 import { EntityManager } from '@mikro-orm/mysql';
 import { Event, EventId } from '../../../domain/entities/event.entity';
+import { EventSpotId } from '../../../domain/entities/event-spot';
 import { IEventRepository } from '../../../domain/repositories/event-repository.interface';
 
 export class EventMysqlRepository implements IEventRepository {
@@ -21,5 +22,17 @@ export class EventMysqlRepository implements IEventRepository {
 
   async delete(entity: Event): Promise<void> {
     await this.entityManager.remove(entity);
+  }
+
+  async findByEventSpotId(
+    spot_id: string | EventSpotId,
+  ): Promise<Event | null> {
+    return this.entityManager.findOne(Event, {
+      sections: {
+        spots: {
+          id: typeof spot_id === 'string' ? new EventSpotId(spot_id) : spot_id,
+        },
+      },
+    });
   }
 }

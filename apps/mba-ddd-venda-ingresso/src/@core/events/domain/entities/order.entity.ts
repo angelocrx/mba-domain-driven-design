@@ -33,7 +33,7 @@ export class Order extends AggregateRoot {
     this.id =
       typeof props.id === 'string'
         ? new OrderId(props.id)
-        : props.id ?? new OrderId();
+        : (props.id ?? new OrderId());
     this.amount = props.amount;
     this.customer_id =
       props.customer_id instanceof CustomerId
@@ -65,6 +65,9 @@ export class Order extends AggregateRoot {
   }
 
   cancel() {
+    if (this.status == OrderStatus.CANCELLED) {
+      throw new Error('Order already cancelled');
+    }
     this.status = OrderStatus.CANCELLED;
     this.addEvent(new OrderCancelled(this.id, this.status));
   }

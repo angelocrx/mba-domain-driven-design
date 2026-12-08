@@ -8,6 +8,7 @@ import { IEventRepository } from '../domain/repositories/event-repository.interf
 import { IOrderRepository } from '../domain/repositories/order-repository.interface';
 import { ISpotReservationRepository } from '../domain/repositories/spot-reservation-repository.interface';
 import { PaymentGateway } from './payment.gateway';
+import { ApplicationService } from '../../common/application/application.service';
 
 export class OrderService {
   constructor(
@@ -17,6 +18,7 @@ export class OrderService {
     private spotReservationRepo: ISpotReservationRepository,
     private uow: IUnitOfWork,
     private paymentGateway: PaymentGateway,
+    private applicationService: ApplicationService,
   ) {}
 
   list() {
@@ -99,6 +101,20 @@ export class OrderService {
         await this.uow.commit();
         throw new Error('Aconteceu um erro reservar o seu lugar');
       }
+    });
+  }
+
+  async cancel(event_id: string, order_id: string) {
+    return this.applicationService.run(async () => {
+      const order = await this.orderRepo.findById(order_id);
+
+      if (!order) {
+        throw new Error('Order not found');
+      }
+
+      order.cancel();
+
+      return order;
     });
   }
 }
