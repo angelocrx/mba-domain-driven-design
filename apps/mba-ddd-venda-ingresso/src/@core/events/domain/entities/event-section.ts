@@ -135,6 +135,17 @@ export class EventSection extends Entity {
     spot.markAsReserved();
   }
 
+  markSpotAsUnreserved(spot_id: EventSpotId) {
+    const spot = this.spots.find((spot) => spot.id.equals(spot_id));
+    if (!spot) {
+      throw new Error('Spot not found');
+    }
+    if (!spot.is_reserved) {
+      throw new Error('Spot already unreserved');
+    }
+    spot.markAsUnreserved();
+  }
+
   get spots(): ICollection<EventSpot> {
     return this._spots as ICollection<EventSpot>;
   }

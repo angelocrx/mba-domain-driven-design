@@ -21,6 +21,10 @@ import { EventService } from '../@core/events/application/event.service';
 import { OrderService } from '../@core/events/application/order.service';
 import { PaymentGateway } from '../@core/events/application/payment.gateway';
 import { IPartnerRepository } from '../@core/events/domain/repositories/partner-repository.interface';
+import { IOrderRepository } from '../@core/events/domain/repositories/order-repository.interface';
+import { ISpotReservationRepository } from '../@core/events/domain/repositories/spot-reservation-repository.interface';
+
+import { IEventRepository } from '../@core/events/domain/repositories/event-repository.interface';
 import { PartnersController } from './partners/partners.controller';
 import { CustomersController } from './customers/customers.controller';
 import { EventsController } from './events/events.controller';
@@ -31,7 +35,10 @@ import { ApplicationModule } from '../application/application.module';
 import { ApplicationService } from '../@core/common/application/application.service';
 import { DomainEventManager } from '../@core/common/domain/domain-event-manager';
 import { PartnerCreated } from '../@core/events/domain/events/domain-events/partner-created.event';
+import { OrderCancelled } from '../@core/events/domain/events/domain-events/order-cancelled.event';
 import { MyHandlerHandler } from '../@core/events/application/handlers/my-handler.handler';
+import { OrderGeneralHandler } from '../@core/events/application/handlers/order-general.handler';
+
 import { ModuleRef } from '@nestjs/core';
 import { BullModule, InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
@@ -138,6 +145,24 @@ import { PartnerCreatedIntegrationEvent } from '../@core/events/domain/events/in
       ) => new MyHandlerHandler(partnerRepo, domainEventManager),
       inject: ['IPartnerRepository', DomainEventManager],
     },
+    {
+      provide: OrderGeneralHandler,
+      useFactory: (
+        eventRepo: IEventRepository,
+        spotReservationRepository: ISpotReservationRepository,
+        domainEventManager: DomainEventManager,
+      ) =>
+        new OrderGeneralHandler(
+          eventRepo,
+          spotReservationRepository,
+          domainEventManager,
+        ),
+      inject: [
+        'IEventRepository',
+        'ISpotReservationRepository',
+        DomainEventManager,
+      ],
+    },
   ],
   controllers: [
     PartnersController,
@@ -160,8 +185,17 @@ export class EventsModule implements OnModuleInit {
     console.log('EventsModule initialized');
     MyHandlerHandler.listensTo().forEach((eventName: string) => {
       this.domainEventManager.register(eventName, async (event) => {
-        const handler: MyHandlerHandler =
-          await this.moduleRef.resolve(MyHandlerHandler);
+        const handler: MyHandlerHandler = await this.moduleRef.resolve(
+          MyHandlerHandler,
+        );
+        await handler.handle(event);
+      });
+    });
+    OrderGeneralHandler.listensTo().forEach((eventName: string) => {
+      this.domainEventManager.register(eventName, async (event) => {
+        const handler: OrderGeneralHandler = await this.moduleRef.resolve(
+          OrderGeneralHandler,
+        );
         await handler.handle(event);
       });
     });

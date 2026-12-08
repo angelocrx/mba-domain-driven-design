@@ -14,6 +14,7 @@ import { EventChangedDescription } from '../events/domain-events/event-changed-d
 import { EventChangedDate } from '../events/domain-events/event-changed-date.event';
 import { EventPublishAll } from '../events/domain-events/event-publish-all.event';
 import { EventPublish } from '../events/domain-events/event-publish.event';
+import { EventSpotReleased } from '../events/domain-events/event-spot-released.event';
 import { EventUnpublish } from '../events/domain-events/event-unpublish.event';
 import { EventAddedSection } from '../events/domain-events/event-added-section.event';
 import { EventChangedSectionSection } from '../events/domain-events/event-changed-section-information.event';
@@ -225,6 +226,23 @@ export class Event extends AggregateRoot {
     this.addEvent(
       new EventMarkedSportAsReserved(this.id, section.id, command.spot_id),
     );
+  }
+
+  markAsUnreserved(command: { spot_id: EventSpotId }) {
+    let section_id;
+    for (const section of this.sections) {
+      for (const spot of section.spots) {
+        if (spot.id.equals(command.spot_id)) {
+          section_id = section.id;
+        }
+      }
+    }
+    const section = this.sections.find((s) => s.id.equals(section_id));
+    if (!section) {
+      throw new Error('Section not found');
+    }
+    section.markSpotAsUnreserved(command.spot_id);
+    this.addEvent(new EventSpotReleased(this.id, section.id, command.spot_id));
   }
 
   get sections(): ICollection<EventSection> {
