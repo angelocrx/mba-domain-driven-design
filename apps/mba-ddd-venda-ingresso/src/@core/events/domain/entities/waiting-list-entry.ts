@@ -49,6 +49,10 @@ export class WaitingListEntry extends Entity {
     return waitingListEntry;
   }
 
+  markAsNotified() {
+    this.status = WaitingListEntryStatus.NOTIFIED;
+  }
+
   toJSON() {
     return {
       id: this.id.value,

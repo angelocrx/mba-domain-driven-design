@@ -48,6 +48,9 @@ import { Queue } from 'bull';
 import { IIntegrationEvent } from '../@core/common/domain/integration-event';
 import { PartnerCreatedIntegrationEvent } from '../@core/events/domain/events/integration-events/partner-created.int-events';
 
+import { WaitingListService } from '../@core/events/application/waiting-list.service';
+import { WaitingListController } from './waiting-list/waiting-list.controller';
+
 @Module({
   imports: [
     MikroOrmModule.forFeature([
@@ -148,6 +151,27 @@ import { PartnerCreatedIntegrationEvent } from '../@core/events/domain/events/in
       ],
     },
     {
+      provide: WaitingListService,
+      useFactory: (
+        waitingListRepo,
+        customerRepo,
+        eventRepo,
+        applicationService: ApplicationService,
+      ) =>
+        new WaitingListService(
+          waitingListRepo,
+          customerRepo,
+          eventRepo,
+          applicationService,
+        ),
+      inject: [
+        'IWaitingListRepository',
+        'ICustomerRepository',
+        'IEventRepository',
+        ApplicationService,
+      ],
+    },
+    {
       provide: MyHandlerHandler,
       useFactory: (
         partnerRepo: IPartnerRepository,
@@ -181,6 +205,7 @@ import { PartnerCreatedIntegrationEvent } from '../@core/events/domain/events/in
     EventSectionsController,
     EventSpotsController,
     OrdersController,
+    WaitingListController,
   ],
 })
 export class EventsModule implements OnModuleInit {

@@ -1,3 +1,4 @@
+import { FilterQuery } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/mysql';
 import { Event, EventId } from '../../../domain/entities/event.entity';
 import { EventSpotId } from '../../../domain/entities/event-spot';
@@ -33,6 +34,6 @@ export class EventMysqlRepository implements IEventRepository {
           id: typeof spot_id === 'string' ? new EventSpotId(spot_id) : spot_id,
         },
       },
-    });
+    } as FilterQuery<Event>);
   }
 }

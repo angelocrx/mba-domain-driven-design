@@ -11,6 +11,8 @@ import { EventSectionId } from './event-section';
 import { WaitingListEntry } from './waiting-list-entry';
 import { CustomerJoinedWaitingList } from '../events/domain-events/customer-joined-waiting-list';
 import { WaitingListEntryStatus } from './waiting-list-entry';
+import { EventSpotId } from './event-spot';
+import { SpotOfferedToWaitingCustomer } from '../events/domain-events/spot-offered-to-waiting-customer.event';
 
 export class WaitingListId extends Uuid {}
 
@@ -21,14 +23,16 @@ export type CreateWaitingListCommand = {
 
 export type AddCustomerToListCommand = {
   customer_id: CustomerId;
-  event_id: EventId;
-  section_id: EventSectionId;
 };
 
 export type WaitingListConstructorProps = {
   id?: WaitingListId | string;
   event_id: EventId | string;
   section_id: EventSectionId | string;
+};
+
+export type NotifyNextCustomerCommand = {
+  spot_id: EventSpotId;
 };
 
 export class WaitingList extends AggregateRoot {
@@ -72,7 +76,7 @@ export class WaitingList extends AggregateRoot {
 
     const entry = WaitingListEntry.create({
       customer_id: command.customer_id,
-      position: this.entries.count() + 1,
+      position: this.entries.size + 1,
     });
 
     this.entries.add(entry);
@@ -86,6 +90,30 @@ export class WaitingList extends AggregateRoot {
     );
 
     return entry;
+  }
+
+  notifyNextCustomer(command: NotifyNextCustomerCommand) {
+    const nextEntryList = this.entries
+      .values()
+      .filter((entry) => entry.status === WaitingListEntryStatus.PENDING)
+      .sort((a, b) => a.position - b.position)[0];
+
+    const nextEntry = nextEntryList[0];
+
+    if (!nextEntry) {
+      return;
+    }
+
+    nextEntry.markAsNotified();
+    this.addEvent(
+      new SpotOfferedToWaitingCustomer(
+        this.id,
+        nextEntry.customer_id,
+        this.event_id,
+        this.section_id,
+        command.spot_id,
+      ),
+    );
   }
 
   get entries(): ICollection<WaitingListEntry> {
