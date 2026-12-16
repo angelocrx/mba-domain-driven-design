@@ -17,4 +17,26 @@ export class ConsumerService {
     // }
     console.log('ConsumerService.handle', msg);
   }
+  @RabbitSubscribe({
+    exchange: 'amq.direct',
+    routingKey: 'SpotOfferedToWaitingCustomerIntegrationEvent',
+    queue: 'emails-spot-offered',
+  })
+  handleSpotOffered(msg: {
+    event_name: string;
+    payload: {
+      customer_id: string;
+      event_id: string;
+      section_id: string;
+      spot_id: string;
+    };
+  }) {
+    console.log('ConsumerService.handleSpotOffered', {
+      event_name: msg.event_name,
+      customer_id: msg.payload.customer_id,
+      section_id: msg.payload.section_id,
+      event_id: msg.payload.event_id,
+      spot_id: msg.payload.spot_id,
+    });
+  }
 }
