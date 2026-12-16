@@ -96,7 +96,7 @@ export class WaitingList extends AggregateRoot {
     const nextEntryList = this.entries
       .values()
       .filter((entry) => entry.status === WaitingListEntryStatus.PENDING)
-      .sort((a, b) => a.position - b.position)[0];
+      .sort((a, b) => a.position - b.position);
 
     const nextEntry = nextEntryList[0];
 

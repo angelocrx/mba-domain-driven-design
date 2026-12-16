@@ -51,6 +51,12 @@ import { PartnerCreatedIntegrationEvent } from '../@core/events/domain/events/in
 import { WaitingListService } from '../@core/events/application/waiting-list.service';
 import { WaitingListController } from './waiting-list/waiting-list.controller';
 
+import { NotifyWaitingCustomerHandler } from '../@core/events/application/handlers/notify-waiting-customer.handler';
+import { IWaitingListRepository } from '../@core/events/domain/repositories/waiting-list-repository.interface';
+
+import { SpotOfferedToWaitingCustomer } from '../@core/events/domain/events/domain-events/spot-offered-to-waiting-customer.event';
+import { SpotOfferedToWaitingCustomerIntegrationEvent } from '../@core/events/domain/events/integration-events/spot-offered-to-waiting-customer.int-events';
+
 @Module({
   imports: [
     MikroOrmModule.forFeature([
@@ -118,6 +124,18 @@ import { WaitingListController } from './waiting-list/waiting-list.controller';
       useFactory: (eventRepo, partnerRepo, uow) =>
         new EventService(eventRepo, partnerRepo, uow),
       inject: ['IEventRepository', 'IPartnerRepository', 'IUnitOfWork'],
+    },
+    {
+      provide: NotifyWaitingCustomerHandler,
+      useFactory: (
+        waitingListRepository: IWaitingListRepository,
+        domainEventManager: DomainEventManager,
+      ) =>
+        new NotifyWaitingCustomerHandler(
+          waitingListRepository,
+          domainEventManager,
+        ),
+      inject: ['IWaitingListRepository', DomainEventManager],
     },
     PaymentGateway,
     {
@@ -234,11 +252,26 @@ export class EventsModule implements OnModuleInit {
         await handler.handle(event);
       });
     });
+    NotifyWaitingCustomerHandler.listensTo().forEach((eventName: string) => {
+      this.domainEventManager.register(eventName, async (event) => {
+        const handler: NotifyWaitingCustomerHandler =
+          await this.moduleRef.resolve(NotifyWaitingCustomerHandler);
+        await handler.handle(event);
+      });
+    });
     this.domainEventManager.registerForIntegrationEvent(
       PartnerCreated.name,
       async (event) => {
         console.log('integration events');
         const integrationEvent = new PartnerCreatedIntegrationEvent(event);
+        await this.integrationEventsQueue.add(integrationEvent);
+      },
+    );
+    this.domainEventManager.registerForIntegrationEvent(
+      SpotOfferedToWaitingCustomer.name,
+      async (event) => {
+        const integrationEvent =
+          new SpotOfferedToWaitingCustomerIntegrationEvent(event);
         await this.integrationEventsQueue.add(integrationEvent);
       },
     );
